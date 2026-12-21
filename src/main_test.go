@@ -410,6 +410,61 @@ func TestSendToDiscord_MultipleMentions(t *testing.T) {
 	}
 }
 
+func TestSendToDiscord_NoFallbackAlert(t *testing.T) {
+	var gotReq DiscordRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewDecoder(r.Body).Decode(&gotReq)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	err := SendToDiscord(server.URL, "hello", "test", "http://avatar", []string{"111", "222"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if gotReq.Content != "hello <@111> <@222>" {
+		t.Errorf("unexpected content: %q", gotReq.Content)
+	}
+	if len(gotReq.AllowedMentions.Users) != 2 {
+		t.Errorf("expected 2 allowed mentions, got %d", len(gotReq.AllowedMentions.Users))
+	}
+}
+
+//
+// SendFallbackToDiscord
+//
+
+func TestSendFallbackToDiscord_MentionsAlert(t *testing.T) {
+	var gotReq DiscordRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&gotReq); err != nil {
+			t.Errorf("failed to decode request: %v", err)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	err := SendFallbackToDiscord(server.URL, "รดน้ำกันจ้า (วันที่ 199)", "test", "http://avatar", []string{"111", "222"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	expectedContent := "รดน้ำกันจ้า (วันที่ 199) <@111> <@222> และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อย <@605399931997519872>"
+	if gotReq.Content != expectedContent {
+		t.Errorf("unexpected content:\ngot:  %q\nwant: %q", gotReq.Content, expectedContent)
+	}
+
+	expectedMentions := []string{"111", "222", "605399931997519872"}
+	if len(gotReq.AllowedMentions.Users) != len(expectedMentions) {
+		t.Fatalf("expected %d allowed mentions, got %d", len(expectedMentions), len(gotReq.AllowedMentions.Users))
+	}
+	for i, id := range expectedMentions {
+		if gotReq.AllowedMentions.Users[i] != id {
+			t.Errorf("allowed mention %d: expected %q, got %q", i, id, gotReq.AllowedMentions.Users[i])
+		}
+	}
+}
+
 //
 // GenerateMessage
 //

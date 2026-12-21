@@ -13,6 +13,9 @@ const (
 	discordMaxLength     = 1900
 	geminiTimeoutSeconds = 60
 	gardenStartDate      = "2025-08-13"
+
+	fallbackAlertMentionID = "605399931997519872"
+	fallbackAlertText      = "และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อย"
 )
 
 var (
@@ -78,10 +81,12 @@ func main() {
 	defer cancel()
 
 	message, allMessages, err := GenerateMessage(ctx, apiKey, prompt)
+	usedFallback := false
 	if err != nil {
 		fmt.Printf(errGenerateMsg+"\n", err)
 		fmt.Println(msgUsingFallback)
 		message = fallbackMessage
+		usedFallback = true
 	} else {
 		fmt.Println(msgGeminiMsgs)
 		for i, msg := range allMessages {
@@ -94,7 +99,11 @@ func main() {
 	fmt.Printf(msgOutputSep+"\n", message)
 
 	if shouldSend {
-		err = SendToDiscord(discordWebhook, message, discordUsername, discordAvatarURL, discordMentionIDs)
+		if usedFallback {
+			err = SendFallbackToDiscord(discordWebhook, message, discordUsername, discordAvatarURL, discordMentionIDs)
+		} else {
+			err = SendToDiscord(discordWebhook, message, discordUsername, discordAvatarURL, discordMentionIDs)
+		}
 		if err != nil {
 			fmt.Printf(errSendToDiscord+"\n", err)
 			os.Exit(1)

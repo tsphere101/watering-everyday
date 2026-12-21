@@ -18,9 +18,17 @@ type DiscordRequest struct {
 }
 
 func SendToDiscord(webhook, message, username, avatarURL string, mentionIDs []string) error {
-	mentionStr := makeMentionString(mentionIDs)
-	fullMessage := message + mentionStr
+	fullMessage := message + makeMentionString(mentionIDs)
+	return sendDiscordMessage(webhook, fullMessage, username, avatarURL, mentionIDs)
+}
 
+func SendFallbackToDiscord(webhook, message, username, avatarURL string, mentionIDs []string) error {
+	allowedUserIDs := append(append([]string{}, mentionIDs...), fallbackAlertMentionID)
+	fullMessage := message + makeMentionString(mentionIDs) + " " + fallbackAlertText + makeMentionString([]string{fallbackAlertMentionID})
+	return sendDiscordMessage(webhook, fullMessage, username, avatarURL, allowedUserIDs)
+}
+
+func sendDiscordMessage(webhook, fullMessage, username, avatarURL string, allowedUserIDs []string) error {
 	chunks := splitMessage(fullMessage, discordMaxLength)
 
 	client := &http.Client{}
@@ -35,7 +43,7 @@ func SendToDiscord(webhook, message, username, avatarURL string, mentionIDs []st
 			Username:  username,
 			AvatarURL: avatarURL,
 		}
-		discordReq.AllowedMentions.Users = mentionIDs
+		discordReq.AllowedMentions.Users = allowedUserIDs
 
 		jsonData, err := json.Marshal(discordReq)
 		if err != nil {
