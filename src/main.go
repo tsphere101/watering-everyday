@@ -15,7 +15,7 @@ const (
 	gardenStartDate      = "2025-08-13"
 
 	fallbackAlertMentionID = "605399931997519872"
-	fallbackAlertText      = "และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อย"
+	fallbackAlertText      = "และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อยดีกว่า"
 )
 
 var (

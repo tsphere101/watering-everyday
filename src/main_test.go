@@ -449,7 +449,7 @@ func TestSendFallbackToDiscord_MentionsAlert(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	expectedContent := "รดน้ำกันจ้า (วันที่ 199) <@111> <@222> และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อย <@605399931997519872>"
+	expectedContent := "รดน้ำกันจ้า (วันที่ 199) <@111> <@222> และวันนี้มีบางอย่างผิดพลาด เรียกทฟมาเช็คหน่อยดีกว่า <@605399931997519872>"
 	if gotReq.Content != expectedContent {
 		t.Errorf("unexpected content:\ngot:  %q\nwant: %q", gotReq.Content, expectedContent)
 	}
